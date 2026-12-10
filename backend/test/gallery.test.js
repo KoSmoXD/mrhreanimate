@@ -564,6 +564,17 @@ test('Dance Maker accepts native .anim without music or model conversion',async(
  assert.ok(zip.includes(Buffer.from('UhhhhhhReanim/Content/Anims/My_Dance.anim')));
  const lua=readZipText(zip,'.lua');
  assert.match(lua,/My_Dance/);assert.match(lua,/animator.looped = true/);assert.match(lua,/elapsed = elapsed/);
+ const named=new FormData();
+ named.set('model',new Blob([track]),'TheFeels.anim');
+ named.set('name','My custom dance');
+ const renamed=await api('/make-animation',{method:'POST',body:named});
+ assert.equal(renamed.status,200,JSON.stringify(renamed.body));
+ const namedZip=Buffer.from(await renamed.response.arrayBuffer());
+ assert.ok(namedZip.includes(Buffer.from('UhhhhhhReanim/Content/Anims/TheFeels.anim')));
+ const namedLua=readZipText(namedZip,'.lua');
+ assert.match(namedLua,/m.Name = "My custom dance"/);
+ assert.match(namedLua,/AssetGetPathFromFilename\("TheFeels.anim"\)/);
+ assert.match(namedLua,/m.Assets = \{"TheFeels.anim"\}/);
  const bad=new FormData();bad.set('model',new Blob([Buffer.alloc(40)]),'bad.anim');
  assert.equal((await api('/make-animation',{method:'POST',body:bad})).status,400);
 });

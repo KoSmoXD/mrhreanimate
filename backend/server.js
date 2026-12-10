@@ -412,8 +412,9 @@ app.post('/api/make-animation',convertLimiter,(req,res)=>{
    if(isAnim){
     const info=validateAnim(model.buffer);
     if(info.duration<0.05)throw Error('Dance needs at least 0.05 seconds of animation.');
-    const name=title||path.basename(model.originalname,path.extname(model.originalname));
-    const filename=safeName(name).replace(/[^A-Za-z0-9_ -]/g,'_').slice(0,60)+'.anim';
+    const originalName=path.basename(model.originalname,path.extname(model.originalname));
+    const name=title||originalName;
+    const filename=safeName(originalName).replace(/[^A-Za-z0-9_ -]/g,'_').slice(0,60)+'.anim';
     await fsp.writeFile(path.join(output,filename),model.buffer,{flag:'wx'});
     sequences=[{name,filename,duration:info.duration}];
    }else{
@@ -437,10 +438,11 @@ app.post('/api/make-animation',convertLimiter,(req,res)=>{
    res.once('close',()=>{if(!res.writableEnded)archive.abort();cleanup();});
    for(const [index,seq] of sequences.entries()){
     const trackName=seq.filename;
+    const dance={...seq,name:title?(sequences.length===1?title:title+' '+(index+1)):seq.name};
     if(!/^[A-Za-z0-9_ -]{1,60}\.anim$/.test(trackName))throw Error('Invalid converted filename.');
     archive.file(path.join(output,trackName),{name:'UhhhhhhReanim/Content/Anims/'+trackName});
     const moduleName='Uhhhhhh_'+index+'_'+trackName.slice(0,-5).replace(/[^A-Za-z0-9_-]/g,'_')+'.lua';
-    archive.append(makeDanceModule(seq,trackName,soundName,looped,description,visuals),{name:'UhhhhhhReanim/Modules/'+moduleName});
+    archive.append(makeDanceModule(dance,trackName,soundName,looped,description,visuals),{name:'UhhhhhhReanim/Modules/'+moduleName});
    }
    if(music)archive.append(music.buffer,{name:'UhhhhhhReanim/Content/Sounds/'+soundName});
    archiveVisualUploads(archive,visualUploads);
