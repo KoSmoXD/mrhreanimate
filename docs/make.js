@@ -54,11 +54,15 @@ showTab(tabFromHash(),false);
 function invalid(message){error.textContent=message;error.hidden=!message;}
 function setModel(file){
  invalid('');
- if(!file)return;
- modelFile=null;window.dispatchEvent(new CustomEvent('mrh-maker-model',{detail:{file:null}}));
- if(!/\.(anim|rbxm|rbxmx)$/i.test(file.name)){invalid('Choose an .anim track or Roblox .rbxm/.rbxmx model.');return;}
+ modelFile=null;
+ $('maker-file-name').textContent='Drop an .anim file here';
+ drop.classList.remove('has-file');
+ status.textContent='Drop an .anim file to get started.';
+ if(!file){window.dispatchEvent(new CustomEvent('mrh-maker-model',{detail:{file:null}}));return;}
+ const reject=message=>{picker.value='';invalid(message);window.dispatchEvent(new CustomEvent('mrh-maker-model',{detail:{file:null}}));};
+ if(!/\.(anim|rbxm|rbxmx)$/i.test(file.name)){reject('Choose an .anim track or Roblox .rbxm/.rbxmx model.');return;}
  const raw=!/\.anim$/i.test(file.name);
- if(file.size<(raw?32:8)||file.size>(raw?4:8)*1048576){invalid('Choose .anim under 8 MB or a model under 4 MB.');return;}
+ if(file.size<(raw?32:8)||file.size>(raw?4:8)*1048576){reject('Choose .anim under 8 MB or a model under 4 MB.');return;}
  modelFile=file;
  window.dispatchEvent(new CustomEvent('mrh-maker-model',{detail:{file}}));
  $('maker-file-name').textContent=file.name;
@@ -76,7 +80,11 @@ for(const event of ['dragenter','dragover']){
 for(const event of ['dragleave','drop']){
  drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('dragging');});
 }
-drop.addEventListener('drop',e=>setModel(e.dataTransfer?.files?.[0]));
+drop.addEventListener('drop',e=>{
+ const file=e.dataTransfer?.files?.[0];if(!file)return;
+ const transfer=new DataTransfer();transfer.items.add(file);picker.files=transfer.files;
+ picker.dispatchEvent(new Event('change',{bubbles:true}));
+});
 
 function safeDownloadName(header,fallback){
  const match=header?.match(/filename="([^"]+)"/i);
