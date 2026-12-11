@@ -14,6 +14,7 @@ const {makeVisualRuntime,validateVisualSettings}=require('./visual-generator');
 const {validateVisualUploads,archiveVisualUploads,allNames}=require('./visual-assets');
 const setupCommunity=require('./community');
 const robloxPreview=require('./roblox-avatar');
+const {registerCatalogAccessory}=require('./catalog-accessory');
 const mocap=require('./mocap');
 const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
@@ -70,7 +71,7 @@ const publicUser=user=>({
 const fail=(res,status,message)=>res.status(status).json({error:message});
 app.use(helmet({contentSecurityPolicy:{directives:{
  upgradeInsecureRequests:PROD?[]:null,defaultSrc:["'self'"],scriptSrc:["'self'","'wasm-unsafe-eval'"],workerSrc:["'self'","blob:"],styleSrc:["'self'","'unsafe-inline'"],
- connectSrc:["'self'","blob:"],imgSrc:["'self'","data:","blob:"],fontSrc:["'self'"],
+ connectSrc:["'self'","blob:"],imgSrc:["'self'","data:","blob:",'https://tr.rbxcdn.com',...Array.from({length:8},(_,i)=>'https://t'+i+'.rbxcdn.com')],fontSrc:["'self'"],
  mediaSrc:["'self'","blob:"],objectSrc:["'none'"],frameAncestors:["'none'"],
  baseUri:["'none'"],formAction:["'self'"]
 }}}));
@@ -88,6 +89,7 @@ app.use('/api',(req,res,next)=>{
 app.use('/api/mocap',rateLimit({windowMs:60*1000,limit:1800,standardHeaders:'draft-7',legacyHeaders:false}),mocap);
 app.use('/api',rateLimit({windowMs:15*60*1000,limit:260,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many requests. Please retry later.'}}));
 app.use('/api/roblox-preview',robloxPreview);
+registerCatalogAccessory(app);
 
 function sessionToken(req){
  const raw=req.get('cookie')||'';

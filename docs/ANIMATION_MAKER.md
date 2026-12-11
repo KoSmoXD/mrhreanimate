@@ -26,14 +26,14 @@ Dance models convert into previewable tracks automatically; models with multiple
 
 Selecting another track or leaving a maker pauses playback. Selected MP3s use local object URLs, are synchronized to the preview clock, and are revoked when replaced or when leaving the page. Full textured rendering requires WebGL; the browser checks used the software fallback because the test browser disables WebGL.
 
-## Dance and moveset cosmetics
+## Save a dance or moveset draft
 
-Both makers include **Effects & accessories**. Add up to 12 sparkles, fire, smoke, light or trail rules on an R6 body part or a named accessory. Up to 8 accessory rules can follow a body part, orbit, spin, bob, hide, or keep the normal behavior. Names match exactly, including case, and apply to all worn accessories with that name. Wear accessories before starting the module; these controls do not import accessories.
+**Save Project** downloads a `.mrhproject` draft with the maker settings, animation files, optional MP3, and confirmed accessory previews. Use **Open Project** in the same maker to restore it. Drafts are not uploaded or synced. Opening a draft containing a raw animation model uses the normal animation preview conversion described above.
 
-Each rule supports a movement state and a start/end window in seconds within the animation. Empty end means through the clip end. Looping clips repeat the window. State-specific accessory rules override an all-state rule while active; one behavior per name/state is allowed. Offsets use studs in the selected body part's local axes; rotations use degrees, speed uses revolutions/sec, distance uses studs. Normal behavior temporarily overrides an all-state behavior without moving the accessory.
+## Preview accessories
 
-The generated module creates local cosmetics and restores its own weld/transparency changes and hat overrides on stop. Moveset cosmetics suspend during dances. Settings are validated in the browser and server, embedded as JSON in the Lua module, and never executed as user-supplied Lua. No added assets or account details enter the ZIP.
+Both makers accept up to eight numeric Roblox catalog accessory IDs. A supported Roblox catalog result shows the item's thumbnail and asks **Is this the right model?** Click **Yes** or **No**, or press **Y** or **N** while not editing a field. Thumbnails identify the catalog item; they do not represent a 3D model on the rig.
 
-Browser effects are approximate and accessories are labeled stand-ins, since the preview does not load the user's actual accessories. Verify the downloaded module in Roblox; browser and mocked Luau tests cannot confirm executor behavior or replication.
+If the catalog preview is unavailable or you want the model on the R6 rig, choose **Load from .rbxm** for that ID. A compatible rigid local model appears on the rig before confirmation. Models must have a supported R6 attachment and a self-contained primitive Handle (box, ball, or cylinder); Roblox mesh and texture references are not downloaded. No scripts from the model are executed. Confirmed local geometry is saved in the draft and shared across all clips or movement slots. **Create ZIP** is unchanged: no accessories are bundled or equipped by the export.
 
-Validation: `npm test --prefix backend`. For the optional runtime lifecycle and generated-module syntax checks, install the official Luau CLI and run `LUAU_BIN=/path/to/luau LUAU_COMPILE_BIN=/path/to/luau-compile npm test --prefix backend`.
+Validation: `npm test --prefix backend`. For the optional legacy runtime lifecycle and generated-module syntax checks, install the official Luau CLI and run `LUAU_BIN=/path/to/luau LUAU_COMPILE_BIN=/path/to/luau-compile npm test --prefix backend`.

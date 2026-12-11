@@ -36,7 +36,7 @@ test('account controls remain single row on desktop and can wrap without clippin
  assert.match(correction,/min-height:76px/,'mobile header keeps usable minimum height');
 });
 
-test('Dance Maker and Moveset Maker no longer inject effects or accessories',()=>{
+test('maker previews mount accessory confirmation without reviving the legacy effect editor or changing ZIP inputs',()=>{
  const read=file=>fs.readFileSync(path.join(__dirname,'../../docs',file),'utf8');
  const html=read('index.html'),dance=read('make.js'),moveset=read('moveset.js'),preview=read('maker-preview.js');
  assert.doesNotMatch(html,/src="\.\/maker-visuals\.js|href="\.\/maker-visuals\.css/,'remove the buggy editor assets');
@@ -44,6 +44,9 @@ test('Dance Maker and Moveset Maker no longer inject effects or accessories',()=
  assert.doesNotMatch(dance,/MrhMakerVisuals|appendFiles\('dance'/,'dance export must not attach visual rule files');
  assert.doesNotMatch(moveset,/MrhMakerVisuals|appendFiles\('moveset'/,'moveset export must not attach visual rule files');
  assert.doesNotMatch(preview,/mountVisualPreview|visual-preview\.js/,'animation previews must not mount the buggy visual overlay');
+ assert.match(preview,/setupAccessories\(\{root,kind:prefix/);
+ assert.match(preview,/makeInline\('dance'.*makeInline\('moveset'/);
+ assert.match(read('maker-accessories.js'),/Is this the right model\?/);
  assert.match(html,/id="maker-convert"/);
  assert.match(html,/id="moveset-create"/);
  assert.match(html,/id="dance-preview-canvas"/);

@@ -1,5 +1,7 @@
 /* Inline previews share the supplied R6 rig with the standalone viewer. Model scripts are never executed. */
 import {makeViewer} from './r6-engine.js';
+import {setupAccessories} from './maker-accessories.js';
+import {setupMakerProject} from './maker-project.js';
 const M=window.MrhMotion,$=id=>document.getElementById(id),roles=['idle','walk','run','jump','fall','climb','sit'];
 const cache=new WeakMap();
 async function readTracks(file,signal){
@@ -21,12 +23,13 @@ async function readTracks(file,signal){
 }
 function makeInline(prefix,tab,musicInput){
  const root=$(prefix+'-preview'),get=s=>$(prefix+'-preview-'+s),select=get('track'),audio=get('audio');
+ let accessoryModels=[];
  const st={clip:null,time:0,playing:false,active:!$(tab==='make'?'make-panel':'moveset-panel').hidden,viewer:null,viewerPromise:null,token:0,controller:null,tracks:[],file:null,musicURL:null};
  function message(text,error=false){get('status').textContent=text;get('status').classList.toggle('error',error)}
  function controls(){get('play').disabled=!st.clip||st.clip.duration<=0;get('restart').disabled=!st.clip;get('scrub').disabled=!st.clip||st.clip.duration<=0;get('play').textContent=st.playing?'Pause':'Play'}
  function seek(t,syncMusic=true){st.time=Math.max(0,Math.min(st.clip?.duration||0,t));st.viewer?.seek(st.time);get('scrub').value=String(st.time);get('time').textContent=st.time.toFixed(2)+' / '+(st.clip?.duration||0).toFixed(2)+' s';if(syncMusic&&st.musicURL&&audio.readyState>0){try{audio.currentTime=Number.isFinite(audio.duration)?Math.min(st.time,audio.duration):st.time}catch{}}}
  function pause(){st.playing=false;audio.pause();controls()}
- async function viewer(){if(st.viewer)return st.viewer;if(!st.viewerPromise){st.viewerPromise=makeViewer(get('canvas')).then(v=>{st.viewer=v;v.active(st.active);if(st.clip)v.setClip(st.clip);v.seek(st.time);get('mode').textContent=v.mode==='software'?'R6 / SOFTWARE':'R6 / 3D';return v}).catch(e=>{st.viewerPromise=null;message('Viewer unavailable: '+e.message,true);return null})}return st.viewerPromise}
+ async function viewer(){if(st.viewer)return st.viewer;if(!st.viewerPromise){st.viewerPromise=makeViewer(get('canvas')).then(v=>{st.viewer=v;v.active(st.active);if(st.clip)v.setClip(st.clip);v.setAccessories(accessoryModels);v.seek(st.time);get('mode').textContent=v.mode==='software'?'R6 / SOFTWARE':'R6 / 3D';return v}).catch(e=>{st.viewerPromise=null;message('Viewer unavailable: '+e.message,true);return null})}return st.viewerPromise}
  function setClip(track){pause();st.clip=track?.clip||null;get('scrub').max=String(st.clip?.duration||1);if(st.clip)st.viewer?.setClip(st.clip);else st.viewer?.setClip({duration:0,frames:[]});seek(0);controls();if(track)message(track.name+' · '+st.clip.frames.length+' keyframes · '+st.clip.duration.toFixed(2)+'s. Ready to preview.');if(st.active)viewer()}
  async function load(file,{single=false}={}){
   const token=++st.token;st.controller?.abort();st.controller=new AbortController;st.file=file;st.tracks=[];setClip(null);
@@ -47,6 +50,11 @@ function makeInline(prefix,tab,musicInput){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  window.addEventListener('pagehide',()=>{pause();st.controller?.abort();if(st.musicURL)URL.revokeObjectURL(st.musicURL);st.viewer?.dispose()},{once:true});
  let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,.1);last=now;if(st.active&&st.playing&&st.clip){let t=st.musicURL&&!audio.paused&&audio.readyState>=2?audio.currentTime:st.time+dt*Number(get('speed').value);if(t>=st.clip.duration){if(get('loop').checked&&st.clip.duration>0){t%=st.clip.duration;seek(t);if(st.musicURL)audio.play().catch(()=>{});}else{t=st.clip.duration;pause()}}seek(t,false)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+ const accessories=setupAccessories({root,kind:prefix,showModels(models){
+  if(models.length===accessoryModels.length&&models.every((model,i)=>model===accessoryModels[i]))return;
+  accessoryModels=models;st.viewer?.setAccessories(models);
+ }});
+ setupMakerProject({kind:prefix,root:$(tab==='make'?'make-panel':'moveset-panel'),...accessories});
  if(st.active)viewer();controls();
  return{load,setClip,select,pause,state:st};
 }
@@ -54,6 +62,6 @@ const dance=makeInline('dance','make','maker-music'),moveset=makeInline('moveset
 window.addEventListener('mrh-maker-model',e=>{dance.select.replaceChildren(new Option('Choose an animation file first',''));dance.select.disabled=true;dance.load(e.detail?.file||null)});
 dance.select.onchange=()=>dance.setClip(dance.state.tracks[Number(dance.select.value)]);
 function refreshRoles(preferred){const old=preferred||moveset.select.value;const available=roles.filter(r=>$('moveset-'+r).files?.[0]);moveset.select.replaceChildren(...available.map(r=>new Option(r[0].toUpperCase()+r.slice(1),r)));moveset.select.disabled=!available.length;if(available.includes(old))moveset.select.value=old;if(!available.length)moveset.select.add(new Option('Choose a movement track first',''));moveset.load($('moveset-'+moveset.select.value)?.files?.[0]||null,{single:true})}
-for(const role of roles)$('moveset-'+role).addEventListener('change',()=>refreshRoles(role));
+for(const role of roles)$('moveset-'+role).addEventListener('change',e=>{if(!e.detail?.makerProjectIntermediate)refreshRoles(role)});
 moveset.select.onchange=()=>moveset.load($('moveset-'+moveset.select.value)?.files?.[0]||null,{single:true});
 $('maker-loop').addEventListener('change',()=>{$('dance-preview-loop').checked=$('maker-loop').checked});
